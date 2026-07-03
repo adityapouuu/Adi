@@ -1,0 +1,2459 @@
+{
+  "name": "FluxStack Lead Intelligence Engine",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## SETUP (one-time)\n1. Create an Apify account → apify.com → Settings → API tokens → copy token.\n2. In n8n → Credentials → create **Bearer Auth** credential named **Apify API Token**, paste the token.\n3. Select it on the 6 Apify HTTP nodes (Start/Check/Fetch ×2, Search Buying Signals).\n4. Publish the workflow and open the Form URL (path: fluxstack-lead-hunt).\n\n**Cost caps per run** are enforced via maxTotalChargeUsd: Quick ≈ $2, Standard ≈ $6, Deep ≈ $20 max (usually far less). Costs drop ~10x on paid Apify tiers.",
+        "height": 300,
+        "width": 460,
+        "color": 4
+      },
+      "id": "1438de58-c357-441e-ba8f-231c3cc95e00",
+      "name": "Sticky Note fdfc3f54",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -1104,
+        -64
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## EDIT YOUR PROFILE HERE →\nThe **FluxStack Profile (EDIT ME)** node holds services, ICP traits, disqualifiers, offer framing and the delivery email address. Edit the JSON anytime — every AI stage reads it. The ICP itself is NEVER hardcoded: it comes from the form on each run.",
+        "height": 180,
+        "width": 380,
+        "color": 5
+      },
+      "id": "38cda5a6-9be7-4bda-8de3-db8c3037a043",
+      "name": "Sticky Note d5e9f017",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -624,
+        64
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## PIPELINE\n**Stage 1 — Discover (cheap, wide):** AI turns ICP into Maps search terms → Apify scans places → dedupe vs LeadIntel_Master → website audit detects missing chatbot / WhatsApp / booking / pixels.\n**Stage 2 — Triage:** AI rejects poor fits, shortlists best.\n**Stage 3 — Go deep (only winners):** decision-maker enrichment (+email verification in Deep), last-90-day buying signals.\n**Stage 4 — Qualify:** Hormozi-style scoring, pain points, service match, 4 personalised openers → CSV emailed + master table updated + run analysis.",
+        "height": 260,
+        "width": 560,
+        "color": 6
+      },
+      "id": "476ff3f3-54df-4ce6-980e-060b02f00503",
+      "name": "Sticky Note c986bfde",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1984,
+        -144
+      ]
+    },
+    {
+      "parameters": {
+        "formTitle": "FluxStack Lead Intelligence — Start a Hunt",
+        "formDescription": "Paste the ICP for this run. The engine finds, researches, scores and qualifies companies, then emails you a CRM-ready CSV of only the best opportunities.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Ideal Customer Profile (ICP)",
+              "fieldType": "textarea",
+              "placeholder": "e.g. Dental clinics with 2+ branches, 10-50 staff, active on Instagram, running ads, in metro cities",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Target location",
+              "placeholder": "e.g. Mumbai, India",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Search mode",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Quick Scan — fast, discovery only"
+                  },
+                  {
+                    "option": "Standard — audit + buying signals (recommended)"
+                  },
+                  {
+                    "option": "Deep Research — + decision makers & verified emails"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Max leads in CSV",
+              "fieldType": "number",
+              "defaultValue": "20"
+            },
+            {
+              "fieldLabel": "Anything else the AI should know?",
+              "fieldType": "textarea",
+              "placeholder": "Optional: exclusions, niches to prioritise, offer to push, etc."
+            }
+          ]
+        },
+        "options": {
+          "appendAttribution": false,
+          "buttonLabel": "Start Hunt",
+          "path": "fluxstack-lead-hunt",
+          "respondWithOptions": {
+            "values": {
+              "formSubmittedText": "Hunt started. Your qualified-leads CSV will arrive by email in roughly 5-15 minutes (Deep Research can take longer)."
+            }
+          }
+        }
+      },
+      "id": "f2376944-4bad-4f3d-b282-bd7058d37dee",
+      "name": "Lead Hunt Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        -1104,
+        304
+      ],
+      "webhookId": "eb690410-01b8-4bcc-9d14-2b8fb8c196b2"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"fluxstack\": {\n    \"ownerEmail\": \"fluxstack03@gmail.com\",\n    \"agency\": \"FluxStack — AI Automation Agency\",\n    \"positioning\": \"We build done-for-you AI automation for growing SMBs: every enquiry answered in seconds, every lead followed up, every appointment booked — without hiring more staff.\",\n    \"services\": [\n      { \"name\": \"AI Chatbot (Website)\", \"sellWhen\": \"busy website but no chat widget; slow or missed enquiry responses\" },\n      { \"name\": \"WhatsApp Automation\", \"sellWhen\": \"customers contact via phone/WhatsApp; no wa.me link or manual WhatsApp handling\" },\n      { \"name\": \"AI Voice Agent\", \"sellWhen\": \"high call volume business (clinics, salons, real estate) missing calls after hours\" },\n      { \"name\": \"CRM Automation\", \"sellWhen\": \"leads tracked in spreadsheets/notebooks; no CRM signals on site\" },\n      { \"name\": \"Lead Qualification Automation\", \"sellWhen\": \"runs ads / gets many enquiries but no filtering of serious buyers\" },\n      { \"name\": \"Customer Support Automation\", \"sellWhen\": \"reviews mention slow replies; support hiring posts\" },\n      { \"name\": \"Appointment Booking Automation\", \"sellWhen\": \"appointment-based business with no online booking widget\" },\n      { \"name\": \"Follow-up Automation\", \"sellWhen\": \"one-shot enquiry handling; no email/WhatsApp nurture visible\" },\n      { \"name\": \"Sales Automation\", \"sellWhen\": \"sales team hiring; multi-branch growth; manual quoting\" },\n      { \"name\": \"Internal Workflow Automation\", \"sellWhen\": \"ops hiring, multi-location coordination, manual back-office processes\" }\n    ],\n    \"idealTraits\": [\n      \"10-200 staff or multi-branch local business\",\n      \"already invests in growth (ads, hiring, new branches)\",\n      \"high enquiry/appointment volume with manual handling\",\n      \"owner-led decisions, reachable decision maker\",\n      \"active digital presence but weak automation maturity\"\n    ],\n    \"disqualifiers\": [\n      \"global chains / franchises with central HQ procurement\",\n      \"dead or fake listings, permanently closed businesses\",\n      \"one-person hobby businesses with no growth signals\",\n      \"government bodies and NGOs outside ICP\",\n      \"aggregators, marketplaces and directories (not end businesses)\"\n    ],\n    \"offerFraming\": \"Alex Hormozi value equation: lead with the dream outcome (never miss a lead again), maximise perceived likelihood (proof, specific numbers from their own business), minimise time delay (live in days, not months) and effort (done-for-you). Openers must reference a specific observed problem, promise a specific outcome, and end with a low-effort CTA.\",\n    \"typicalProjectSize\": \"INR 40k-3L setup + monthly retainer; prioritise businesses that can afford this\"\n  }\n}",
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "f0db82c1-6cb4-497a-9dc1-93143560872c",
+      "name": "FluxStack Profile (EDIT ME)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -880,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const form = $('Lead Hunt Form').first().json;\nconst fx = $input.first().json.fluxstack;\nconst modeRaw = String(form['Search mode'] || 'Standard').toLowerCase();\nconst mode = modeRaw.startsWith('quick') ? 'quick' : (modeRaw.startsWith('deep') ? 'deep' : 'standard');\nconst presets = {\n  quick:    { placesPerTerm: 12, maxTerms: 2, shortlist: 8,  enrichLeads: 0, verifyEmails: false, signals: false, mapsCapUsd: 2,  enrichCapUsd: 0 },\n  standard: { placesPerTerm: 25, maxTerms: 3, shortlist: 12, enrichLeads: 1, verifyEmails: false, signals: true,  mapsCapUsd: 4,  enrichCapUsd: 4 },\n  deep:     { placesPerTerm: 40, maxTerms: 4, shortlist: 18, enrichLeads: 2, verifyEmails: true,  signals: true,  mapsCapUsd: 8,  enrichCapUsd: 10 }\n};\nconst clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));\nconst maxLeads = clamp(Number(form['Max leads in CSV']) || 20, 5, 50);\nreturn [{ json: {\n  runId: 'LH-' + $execution.id,\n  mode,\n  preset: presets[mode],\n  icpText: String(form['Ideal Customer Profile (ICP)'] || '').trim(),\n  location: String(form['Target location'] || '').trim(),\n  notes: String(form['Anything else the AI should know?'] || '').trim(),\n  maxLeads,\n  ownerEmail: fx.ownerEmail,\n  fluxstack: fx,\n  submittedAt: form.submittedAt || new Date().toISOString()\n} }];"
+      },
+      "id": "2ad01cd0-7e87-4842-90a7-46d90eec193c",
+      "name": "Build Run Settings",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -656,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "9G1PAY0VxAk4TdiG",
+          "cachedResultName": "LeadIntel_Runs"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "run_id": "={{ $json.runId }}",
+            "submitted_at": "={{ $json.submittedAt }}",
+            "icp_text": "={{ $json.icpText }}",
+            "location": "={{ $json.location }}",
+            "mode": "={{ $json.mode }}",
+            "max_leads": "={{ $json.maxLeads }}",
+            "notes": "={{ $json.notes }}",
+            "status": "running",
+            "places_scanned": 0,
+            "shortlisted": 0,
+            "exported": 0,
+            "run_summary": ""
+          },
+          "schema": [
+            {
+              "id": "run_id",
+              "displayName": "run_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "submitted_at",
+              "displayName": "submitted_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "icp_text",
+              "displayName": "icp_text",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "location",
+              "displayName": "location",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "mode",
+              "displayName": "mode",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "max_leads",
+              "displayName": "max_leads",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "notes",
+              "displayName": "notes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "places_scanned",
+              "displayName": "places_scanned",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "shortlisted",
+              "displayName": "shortlisted",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "exported",
+              "displayName": "exported",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "run_summary",
+              "displayName": "run_summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "1076af83-40b0-43c4-b03b-acdb46387db7",
+      "name": "Log Run Start",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        -448,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=ICP:\n{{ $(\"Build Run Settings\").first().json.icpText }}\n\nTarget location: {{ $(\"Build Run Settings\").first().json.location }}\nMode: {{ $(\"Build Run Settings\").first().json.mode }} — generate at most {{ $(\"Build Run Settings\").first().json.preset.maxTerms }} search terms.\nOperator notes: {{ $(\"Build Run Settings\").first().json.notes }}\n\nFluxStack context (who we sell to):\n{{ JSON.stringify($(\"Build Run Settings\").first().json.fluxstack.idealTraits) }}\nDisqualifiers: {{ JSON.stringify($(\"Build Run Settings\").first().json.fluxstack.disqualifiers) }}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "message": "You are an elite lead-intelligence search strategist for FluxStack, an AI automation agency. Convert the ICP into a Google Maps discovery plan.\n\nRULES:\n1. search_terms: distinct Google-Maps-style business category phrases a customer would search (e.g. \"dental clinic\", \"invisalign centre\"). NO city or country names inside terms. Distinct segments, not synonyms of one term. Order from highest to lowest expected ICP density.\n2. location_query: clean \"City, Country\" derived from the target location.\n3. country_code: lowercase ISO-2 of the country.\n4. website_filter: \"withWebsite\" normally; \"allPlaces\" ONLY if the ICP is clearly offline businesses unlikely to have websites.\n5. signal_suffix: a Google search suffix of buying-intent keywords tuned to THIS ICP (hiring, expansion, funding, launches, awards).\n6. icp_essentials: 2-3 sentences distilling who qualifies and who must be rejected, merging the ICP with FluxStack disqualifiers.\n7. Reply ONLY with the JSON object. Never invent facts."
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "id": "3282dceb-d6d1-4ef2-82dd-179395e39eb7",
+      "name": "AI: Search Strategist",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        -224,
+        848
+      ],
+      "executeOnce": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-5-mini",
+          "cachedResultName": "gpt-5-mini"
+        },
+        "builtInTools": {},
+        "options": {
+          "timeout": 90000,
+          "maxRetries": 2
+        }
+      },
+      "id": "d1def79d-7c2f-4015-8d18-ed5f19d6ccb6",
+      "name": "OpenAI (Strategist)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        -288,
+        528
+      ]
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\"search_terms\":[\"dental clinic\",\"dental implant centre\"],\"location_query\":\"Mumbai, India\",\"country_code\":\"in\",\"website_filter\":\"withWebsite\",\"signal_suffix\":\"(hiring OR funding OR expansion OR \\\"new branch\\\" OR launch)\",\"icp_essentials\":\"Multi-branch dental clinics, 10-50 staff, growth-minded, metro India. Disqualify: hospital chains, single-chair hobby practices.\"}"
+      },
+      "id": "1501f1e3-efbe-41a4-8443-9fa98d72f991",
+      "name": "Strategy JSON Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        -112,
+        544
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const cfg = $('Build Run Settings').first().json;\nconst s = ($input.first().json && $input.first().json.output) || {};\nlet terms = Array.isArray(s.search_terms) ? s.search_terms.filter(t => typeof t === 'string' && t.trim().length > 1).map(t => t.trim().slice(0, 60)) : [];\nterms = [...new Set(terms)].slice(0, cfg.preset.maxTerms);\nif (!terms.length) {\n  const guess = cfg.icpText.split(/[,.;\\n]/)[0].trim().slice(0, 60);\n  terms = [guess || 'business'];\n}\nconst country = /^[a-z]{2}$/i.test(String(s.country_code || '')) ? String(s.country_code).toLowerCase() : 'in';\nconst websiteFilter = ['withWebsite', 'allPlaces'].includes(s.website_filter) ? s.website_filter : 'withWebsite';\nconst plan = {\n  runId: cfg.runId, mode: cfg.mode, preset: cfg.preset, maxLeads: cfg.maxLeads,\n  icpText: cfg.icpText, notes: cfg.notes, ownerEmail: cfg.ownerEmail,\n  searchTerms: terms,\n  locationQuery: String(s.location_query || cfg.location).slice(0, 120),\n  countryCode: country,\n  websiteFilter,\n  signalSuffix: String(s.signal_suffix || '(hiring OR funding OR expansion OR \"new branch\" OR launch)').slice(0, 160),\n  icpEssentials: String(s.icp_essentials || cfg.icpText).slice(0, 900),\n  stage2: cfg.preset.enrichLeads > 0,\n  aiStrategistWorked: !!s.search_terms\n};\nreturn [{ json: { plan } }];"
+      },
+      "id": "ee692095-caf1-4c9e-b8ba-52e2a5df5a33",
+      "name": "Sanitize Strategy",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        0,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/compass~crawler-google-places/runs",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "timeout",
+              "value": "900"
+            },
+            {
+              "name": "maxTotalChargeUsd",
+              "value": "={{ $json.plan.preset.mapsCapUsd }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ searchStringsArray: $json.plan.searchTerms, locationQuery: $json.plan.locationQuery, maxCrawledPlacesPerSearch: $json.plan.preset.placesPerTerm, language: \"en\", countryCode: $json.plan.countryCode, website: $json.plan.websiteFilter, skipClosedPlaces: true, scrapeContacts: true, maximumLeadsEnrichmentRecords: 0 }) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "28a087f1-50ee-4ca6-be7b-2a9fd9002c9f",
+      "name": "Start Maps Discovery Run",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        224,
+        304
+      ],
+      "executeOnce": true,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "amount": 45
+      },
+      "id": "69b4cb37-6494-4ffd-9259-b38639a87056",
+      "name": "Wait: Maps Scan",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        448,
+        304
+      ],
+      "webhookId": "2d88827b-667c-4860-9aa0-e0bbeb81bc9f"
+    },
+    {
+      "parameters": {
+        "url": "=https://api.apify.com/v2/actor-runs/{{ $(\"Start Maps Discovery Run\").first().json.data.id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "ef5fe1ca-2689-4fca-8ef7-9d5efd45dea4",
+      "name": "Check Maps Run",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        672,
+        304
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.data.status }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "rightValue": "SUCCEEDED"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "865c7b34-57dc-47b5-8451-7634e567fb46",
+      "name": "Maps Run Done?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        880,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://api.apify.com/v2/datasets/{{ $(\"Start Maps Discovery Run\").first().json.data.defaultDatasetId }}/items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "clean",
+              "value": "true"
+            },
+            {
+              "name": "format",
+              "value": "json"
+            },
+            {
+              "name": "limit",
+              "value": "400"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "91e14d60-e9cc-43d9-8d4c-142b9bd45435",
+      "name": "Fetch Maps Results",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1104,
+        208
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "SltFy4yNN0LQjSkx",
+          "cachedResultName": "LeadIntel_Master"
+        },
+        "returnAll": true
+      },
+      "id": "bfe795e3-e038-4348-90ed-f4d4d40398ee",
+      "name": "Fetch Known Leads",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1328,
+        208
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const norm = s => String(s || '').toLowerCase().replace(/^https?:\\/\\//, '').replace(/^www\\./, '').trim();\nconst getDomain = w => {\n  const cleaned = String(w || '').trim().replace(/^https?:\\/\\//i, '').replace(/^www\\./i, '');\n  const host = cleaned.split(/[\\/?#]/)[0].toLowerCase().trim();\n  return /^[a-z0-9.-]+\\.[a-z]{2,}$/.test(host) ? host : '';\n};\nconst places = $('Fetch Maps Results').all().map(i => i.json).filter(p => p && (p.title || p.name));\nconst known = $('Fetch Known Leads').all().map(i => i.json).filter(r => r && r.company);\nconst knownKeys = new Set();\nfor (const r of known) {\n  if (r.domain) knownKeys.add(norm(r.domain));\n  knownKeys.add(norm(r.company) + '|' + norm(r.location));\n}\nconst seen = new Set();\nlet dup = 0, alreadyKnown = 0, closed = 0;\nconst out = [];\nfor (const p of places) {\n  if (p.permanentlyClosed || p.temporarilyClosed) { closed++; continue; }\n  const company = String(p.title || p.name).trim();\n  const website = String(p.website || '').trim();\n  const domain = getDomain(website);\n  const city = String(p.city || '').trim();\n  const key = domain || (norm(company) + '|' + norm(city));\n  if (seen.has(key)) { dup++; continue; }\n  seen.add(key);\n  if ((domain && knownKeys.has(domain)) || knownKeys.has(norm(company) + '|' + norm(city))) { alreadyKnown++; continue; }\n  out.push({\n    company, website, domain,\n    phone: String(p.phone || p.phoneUnformatted || '').trim(),\n    address: String(p.address || '').trim(), city,\n    state: String(p.state || '').trim(), countryCode: String(p.countryCode || '').trim(),\n    industry: String(p.categoryName || '').trim(),\n    rating: Number(p.totalScore) || 0, reviewsCount: Number(p.reviewsCount) || 0,\n    mapsUrl: String(p.url || ''), placeId: String(p.placeId || ''),\n    emails: Array.isArray(p.emails) ? p.emails.slice(0, 3) : [],\n    socials: {\n      instagram: (Array.isArray(p.instagrams) && p.instagrams[0]) || '',\n      facebook: (Array.isArray(p.facebooks) && p.facebooks[0]) || '',\n      linkedin: (Array.isArray(p.linkedIns) && p.linkedIns[0]) || '',\n      twitter: (Array.isArray(p.twitters) && p.twitters[0]) || ''\n    }\n  });\n}\nconst stats = { scanned: places.length, duplicates: dup, alreadyKnown, closed, fresh: out.length };\nif (!out.length) {\n  return [{ json: { noResults: true, stage: 'discovery', reason: 'Scanned ' + places.length + ' places — all were duplicates, already in the master table, closed, or invalid.', stats } }];\n}\nconst items = out.map(o => ({ json: o }));\nitems[0].json._stats = stats;\nreturn items;"
+      },
+      "id": "da3c3ff8-a4e6-41eb-adc0-6c574e57163d",
+      "name": "Dedup & Prefilter",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1552,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.noResults === true }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a684f0a1-3f8f-461f-9493-a6c10b7c295d",
+      "name": "Nothing New Found?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1760,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "9G1PAY0VxAk4TdiG",
+          "cachedResultName": "LeadIntel_Runs"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "run_id",
+              "keyValue": "={{ $('Build Run Settings').first().json.runId }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "no_results",
+            "run_summary": "={{ $json.stage }}: {{ $json.reason }}"
+          },
+          "schema": [
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "run_summary",
+              "displayName": "run_summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "9a7d6a2a-0c9c-4003-b7c7-ac188eb1ed0b",
+      "name": "Close Run (No Results)",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        3312,
+        48
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Build Run Settings').first().json.ownerEmail }}",
+        "subject": "=FluxStack Lead Hunt {{ $('Build Run Settings').first().json.runId }} — no exportable leads",
+        "message": "=<p>The hunt finished without exportable leads.</p><p><b>What happened:</b> {{ $json.run_summary }}</p><p><b>Try next:</b></p><ul><li>Widen the ICP or reduce constraints</li><li>Try a different location or broader category</li><li>Switch to Deep Research mode for more coverage</li></ul><p>Run details are in the LeadIntel_Runs table.</p>",
+        "options": {
+          "appendAttribution": false,
+          "senderName": "FluxStack Lead Intelligence"
+        }
+      },
+      "id": "6b9bbd7f-f1d4-4caf-a4dd-e9e457682f00",
+      "name": "Email: No Exportable Leads",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        3520,
+        48
+      ],
+      "executeOnce": true,
+      "webhookId": "d1dc087e-7d69-4b55-b9fd-62247ba82bfe"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.website }}",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 5,
+              "batchInterval": 800
+            }
+          },
+          "allowUnauthorizedCerts": true,
+          "redirect": {
+            "redirect": {
+              "maxRedirects": 5
+            }
+          },
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "text"
+            }
+          },
+          "timeout": 12000
+        }
+      },
+      "id": "2aa8cced-a94c-4124-9202-b3ff83b8125c",
+      "name": "Audit Website",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1984,
+        304
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst ddAll = $('Dedup & Prefilter').all();\nconst out = [];\nfor (let i = 0; i < items.length; i++) {\n  let place = null;\n  if (ddAll.length === items.length && ddAll[i]) { place = ddAll[i].json; }\n  if (!place || !place.company) {\n    try { const m = $('Dedup & Prefilter').itemMatching(i); if (m && m.json && m.json.company) place = m.json; } catch (e) {}\n  }\n  if (!place) place = {};\n  const body = typeof items[i].json.data === 'string' ? items[i].json.data : '';\n  const low = body.toLowerCase();\n  const emailsOnSite = [...new Set((body.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}/g) || []).filter(e => !/\\.(png|jpg|jpeg|svg|webp|gif|css|js)$/i.test(e)))].slice(0, 3);\n  const site = {\n    reachable: body.length > 300 && !items[i].json.error,\n    hasChatbot: /intercom|tawk\\.to|crisp\\.chat|tidio|drift\\.com|zendesk|hubspot|botpress|landbot|manychat|wati\\.io|livechat|freshchat|interakt/.test(low),\n    hasWhatsApp: /wa\\.me\\/|api\\.whatsapp\\.com|whatsapp/.test(low),\n    hasBooking: /calendly|setmore|appointy|practo|zocdoc|simplybook|booksy|zoho bookings|book an appointment|book appointment|book online|book now/.test(low),\n    hasMetaPixel: /fbq\\(|facebook\\.com\\/tr|connect\\.facebook\\.net/.test(low),\n    hasAnalytics: /gtag\\(|googletagmanager|google-analytics/.test(low),\n    emailsOnSite,\n    title: ((body.match(/<title[^>]*>([^<]{0,200})/i) || [])[1] || '').trim()\n  };\n  out.push({ json: { ...place, site } });\n}\nreturn out;"
+      },
+      "id": "1377102c-9305-4b72-834d-f3cf575dd60e",
+      "name": "Extract Site Signals",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2208,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const leads = $input.all().map(i => i.json);\nconst compact = l => ({\n  company: l.company, industry: l.industry, city: l.city,\n  rating: l.rating, reviews: l.reviewsCount,\n  website: l.website ? 1 : 0, reachable: l.site && l.site.reachable ? 1 : 0,\n  chatbot: l.site && l.site.hasChatbot ? 1 : 0, whatsapp: l.site && l.site.hasWhatsApp ? 1 : 0,\n  booking: l.site && l.site.hasBooking ? 1 : 0, ads_pixel: l.site && l.site.hasMetaPixel ? 1 : 0,\n  emails: ((l.emails || []).length + ((l.site && l.site.emailsOnSite) || []).length),\n  instagram: l.socials && l.socials.instagram ? 1 : 0,\n  site_title: ((l.site && l.site.title) || '').slice(0, 80)\n});\nconst out = [];\nfor (let i = 0; i < leads.length; i += 8) {\n  const chunk = leads.slice(i, i + 8);\n  out.push({ json: { batchIndex: out.length, count: chunk.length, leads: chunk.map(compact) } });\n}\nreturn out;"
+      },
+      "id": "b05d5672-a475-4f54-9b28-d251089f77cb",
+      "name": "Pack Triage Batches",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2432,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=ICP AND REJECTION RULES:\n{{ $(\"Sanitize Strategy\").first().json.plan.icpEssentials }}\n\nLEADS (JSON, {{ $json.count }} entries):\n{{ JSON.stringify($json.leads) }}\n\nReturn verdicts for ALL {{ $json.count }} leads, same order, i = position starting at 0.",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "message": "You are a ruthless first-pass lead qualifier for an AI automation agency. For each lead decide ICP fit from the evidence given — never invent facts.\n\nSCORING icp_fit 0-10:\n- 8-10: clearly matches ICP, healthy reviews/rating, real business with digital footprint\n- 5-7: plausible match, some doubt or thin evidence\n- 0-4: poor match\n\nREJECT (reject=true) when: outside ICP category or geography; national/global chain or franchise HQ elsewhere; aggregator, directory or marketplace; government/NGO mismatch; signs of dead or fake listing (no reviews AND no website AND generic name); hospital-size org when ICP is small business (or vice versa). Give a short concrete reject_reason.\n\nReply ONLY with the JSON object {\"verdicts\":[...]}, one verdict per lead, same order and count as the input."
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "id": "d0e4e11f-d5e1-4339-a17a-ed57cb9d27fc",
+      "name": "AI: Triage Shortlist",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        2608,
+        304
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-5-mini",
+          "cachedResultName": "gpt-5-mini"
+        },
+        "builtInTools": {},
+        "options": {
+          "timeout": 90000,
+          "maxRetries": 2
+        }
+      },
+      "id": "c14f0cbc-af5c-4ba1-9733-51b8a14784e1",
+      "name": "OpenAI (Triage)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        2608,
+        528
+      ]
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\"verdicts\":[{\"i\":0,\"company\":\"Smile Dental Clinic\",\"icp_fit\":8,\"reject\":false,\"reject_reason\":\"\"},{\"i\":1,\"company\":\"Generic Hospital Chain\",\"icp_fit\":2,\"reject\":true,\"reject_reason\":\"national chain, central procurement — outside ICP\"}]}"
+      },
+      "id": "3ed5078e-bc0c-47cf-904b-e602981c845d",
+      "name": "Triage JSON Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        2768,
+        528
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const plan = $('Sanitize Strategy').first().json.plan;\nconst batches = $('Pack Triage Batches').all().map(i => i.json);\nconst results = $input.all().map(i => (i.json && i.json.output) || {});\nconst full = $('Extract Site Signals').all().map(i => i.json);\nconst fkey = l => String(l.company).toLowerCase() + '|' + String(l.city || '').toLowerCase();\nconst fullMap = new Map(full.map(f => [fkey(f), f]));\nconst scored = [];\nbatches.forEach((b, bi) => {\n  const verdicts = (results[bi] && Array.isArray(results[bi].verdicts)) ? results[bi].verdicts : [];\n  b.leads.forEach((cl, j) => {\n    const v = verdicts[j] || { icp_fit: 5, reject: false, reject_reason: 'AI verdict missing — kept with neutral score' };\n    const fl = fullMap.get(fkey(cl));\n    if (!fl) return;\n    scored.push({ ...fl, icp_fit: Math.max(0, Math.min(10, Number(v.icp_fit) || 0)), triage_reject: !!v.reject, triage_reason: String(v.reject_reason || '') });\n  });\n});\nconst rejected = scored.filter(s => s.triage_reject || s.icp_fit < 6).map(s => ({ company: s.company, reason: s.triage_reason || ('icp_fit ' + s.icp_fit + ' below threshold 6') }));\nconst keep = scored.filter(s => !s.triage_reject && s.icp_fit >= 6).sort((a, b) => b.icp_fit - a.icp_fit).slice(0, plan.preset.shortlist);\nif (!keep.length) {\n  return [{ json: { noResults: true, stage: 'triage', reason: 'Considered ' + scored.length + ' fresh companies; none passed ICP triage. Top rejections: ' + rejected.slice(0, 5).map(r => r.company + ' (' + r.reason + ')').join('; '), stats: { considered: scored.length, rejected: rejected.length } } }];\n}\nconst placeIds = keep.filter(k => k.placeId).map(k => k.placeId);\nconst signalQueries = keep.map(k => '\"' + k.company + '\" ' + (k.city || '') + ' ' + plan.signalSuffix).join('\\n');\nconst items = keep.map(k => ({ json: k }));\nitems[0].json._triageMeta = { considered: scored.length, rejected, shortlisted: keep.length };\nitems[0].json._placeIds = placeIds;\nitems[0].json._signalQueries = signalQueries;\nreturn items;"
+      },
+      "id": "f0e54f3b-1882-49e7-b1c5-868f41b03ff3",
+      "name": "Unpack Triage",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2864,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.noResults === true }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "15f2bbc8-3b2e-4d94-a483-e73d3606483f",
+      "name": "Empty Shortlist?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        3088,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $(\"Sanitize Strategy\").first().json.plan.stage2 === true }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "37734fc8-844f-44f4-adca-23e5b84c3d38",
+      "name": "Run Stage-2 Enrichment?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        3312,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/compass~crawler-google-places/runs",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "timeout",
+              "value": "600"
+            },
+            {
+              "name": "maxTotalChargeUsd",
+              "value": "={{ $(\"Sanitize Strategy\").first().json.plan.preset.enrichCapUsd }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ placeIds: $(\"Unpack Triage\").first().json._placeIds, language: \"en\", maximumLeadsEnrichmentRecords: $(\"Sanitize Strategy\").first().json.plan.preset.enrichLeads, leadsEnrichmentDepartments: [\"c_suite\", \"sales\", \"operations\", \"marketing\"], verifyLeadsEnrichmentEmails: $(\"Sanitize Strategy\").first().json.plan.preset.verifyEmails, scrapeContacts: false }) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "e842e49b-cd20-4d1d-a142-bcfea12d27ff",
+      "name": "Start Decision-Maker Enrichment",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        3520,
+        304
+      ],
+      "executeOnce": true,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "amount": 45
+      },
+      "id": "b9d7949a-a7b7-43e0-8e0f-0ce5d516b424",
+      "name": "Wait: Enrichment",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        3744,
+        304
+      ],
+      "webhookId": "ae959c36-2e73-4aac-bd4f-490b28668f15"
+    },
+    {
+      "parameters": {
+        "url": "=https://api.apify.com/v2/actor-runs/{{ $(\"Start Decision-Maker Enrichment\").first().json.data.id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "c31fd3c8-ad05-4413-a80f-14c8de716348",
+      "name": "Check Enrichment Run",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        3968,
+        304
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.data.status }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "rightValue": "SUCCEEDED"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "4dba1838-58d5-4dc1-a4d5-232cd5abcad6",
+      "name": "Enrichment Done?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        4192,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://api.apify.com/v2/datasets/{{ $(\"Start Decision-Maker Enrichment\").first().json.data.defaultDatasetId }}/items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "clean",
+              "value": "true"
+            },
+            {
+              "name": "format",
+              "value": "json"
+            },
+            {
+              "name": "limit",
+              "value": "100"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "05479ab6-cb0e-4eee-b1f7-cc440c38c552",
+      "name": "Fetch Enrichment Results",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        4400,
+        208
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/apify~google-search-scraper/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "timeout",
+              "value": "280"
+            },
+            {
+              "name": "format",
+              "value": "json"
+            },
+            {
+              "name": "maxTotalChargeUsd",
+              "value": "2"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ queries: $(\"Unpack Triage\").first().json._signalQueries, maxPagesPerQuery: 1, resultsPerPage: 10, countryCode: $(\"Sanitize Strategy\").first().json.plan.countryCode, quickDateRange: \"m3\", saveHtmlToKeyValueStore: false, mobileResults: false }) }}",
+        "options": {
+          "timeout": 300000
+        }
+      },
+      "id": "3bc8aafc-0796-46f8-be30-fc77397aab32",
+      "name": "Search Buying Signals",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        4624,
+        304
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ [\"RUNNING\",\"READY\"].includes($json.data.status) }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "f9891224-54c5-4a38-947d-b4d87e668b72",
+      "name": "Enrichment Still Running?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        4192,
+        528
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const shortlist = $('Unpack Triage').all().map(i => i.json).filter(x => x && !x.noResults);\nlet enrich = [];\ntry { enrich = $('Fetch Enrichment Results').all().map(i => i.json).filter(x => x && (x.placeId || x.title)); } catch (e) {}\nlet signalPages = [];\ntry { signalPages = $('Search Buying Signals').all().map(i => i.json).filter(x => x && (x.organicResults || x.searchQuery)); } catch (e) {}\nconst titleRank = t => {\n  const s = String(t || '').toLowerCase();\n  if (/founder|ceo|owner|proprietor/.test(s)) return 0;\n  if (/managing director|md\\b|director/.test(s)) return 1;\n  if (/coo|operations/.test(s)) return 2;\n  if (/sales/.test(s)) return 3;\n  if (/marketing|customer success|support/.test(s)) return 4;\n  return 5;\n};\nconst extractPeople = rec => {\n  const arr = (rec && (rec.leadsEnrichment || rec.leads || rec.businessLeads)) || [];\n  if (!Array.isArray(arr)) return [];\n  return arr.map(p => ({\n    name: String(p.fullName || [p.firstName, p.lastName].filter(Boolean).join(' ') || p.name || '').trim(),\n    title: String(p.jobTitle || p.title || p.position || '').trim(),\n    email: String(p.email || '').trim(),\n    phone: String(p.phoneNumber || p.mobileNumber || p.phone || '').trim(),\n    linkedin: String(p.linkedinUrl || p.linkedin || p.linkedInUrl || '').trim(),\n    emailVerified: String((p.emailVerification && (p.emailVerification.result || p.emailVerification.status)) || '')\n  })).filter(p => p.name || p.email).sort((a, b) => titleRank(a.title) - titleRank(b.title)).slice(0, 2);\n};\nconst enrichByPlace = new Map();\nfor (const rec of enrich) {\n  const key = rec.placeId || String(rec.title || '').toLowerCase();\n  enrichByPlace.set(key, extractPeople(rec));\n}\nconst out = shortlist.map(l => {\n  const people = enrichByPlace.get(l.placeId) || enrichByPlace.get(String(l.company).toLowerCase()) || [];\n  const page = signalPages.find(p => p.searchQuery && String(p.searchQuery.term || '').includes('\"' + l.company + '\"'));\n  const signals = ((page && page.organicResults) || []).slice(0, 3).map(r => ({ title: String(r.title || '').slice(0, 120), snippet: String(r.description || '').slice(0, 200), date: r.date || '' }));\n  return { json: { ...l, decisionMakers: people, signals, enrichmentRan: enrich.length > 0, signalsRan: signalPages.length > 0 } };\n});\nreturn out;"
+      },
+      "id": "e8a8f431-1f6f-4015-bef0-ca5c1ed1248b",
+      "name": "Assemble Evidence",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4848,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ [\"RUNNING\",\"READY\"].includes($json.data.status) }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "71661e67-a352-49e9-9307-38b40b9d4b70",
+      "name": "Maps Still Running?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        880,
+        528
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "9G1PAY0VxAk4TdiG",
+          "cachedResultName": "LeadIntel_Runs"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "run_id",
+              "keyValue": "={{ $('Build Run Settings').first().json.runId }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "failed",
+            "run_summary": "={{ JSON.stringify($json).slice(0, 400) }}"
+          },
+          "schema": [
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "run_summary",
+              "displayName": "run_summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "cf84a629-b705-49f6-96d5-820d511b5ca1",
+      "name": "Close Run (Failed)",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1104,
+        640
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Build Run Settings').first().json.ownerEmail }}",
+        "subject": "=FluxStack Lead Hunt {{ $('Build Run Settings').first().json.runId }} FAILED",
+        "message": "=<p>The lead hunt stopped with an error.</p><p><b>Details:</b> {{ $json.run_summary }}</p><p><b>Common causes:</b></p><ul><li>Apify credit exhausted or API token expired (check apify.com console)</li><li>OpenAI quota exhausted</li><li>Apify actor run failed or timed out</li></ul><p>Open n8n → Executions to see the exact failing node.</p>",
+        "options": {
+          "appendAttribution": false,
+          "senderName": "FluxStack Lead Intelligence"
+        }
+      },
+      "id": "985bbcb5-d969-41dd-930a-8dcf4a75b9e2",
+      "name": "Alert: Run Failed",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1328,
+        640
+      ],
+      "executeOnce": true,
+      "webhookId": "8c0a0c8e-fb06-461b-bb3b-0ce7c0d25004"
+    },
+    {
+      "parameters": {
+        "jsCode": "const leads = $input.all().map(i => i.json);\nconst compact = l => ({\n  company: l.company, industry: l.industry, city: l.city, website: l.website,\n  rating: l.rating, reviews: l.reviewsCount, phone: l.phone ? 1 : 0,\n  emails: [...new Set([...(l.emails || []), ...((l.site && l.site.emailsOnSite) || [])])].slice(0, 2),\n  socials: Object.entries(l.socials || {}).filter(e => e[1]).map(e => e[0]),\n  site: l.site ? { reachable: l.site.reachable, chatbot: l.site.hasChatbot, whatsapp: l.site.hasWhatsApp, booking: l.site.hasBooking, meta_pixel: l.site.hasMetaPixel, analytics: l.site.hasAnalytics } : null,\n  icp_fit_triage: l.icp_fit,\n  decision_makers: (l.decisionMakers || []).map(d => ({ name: d.name, title: d.title, email: d.email ? 1 : 0, email_verified: d.emailVerified === 'ok', linkedin: d.linkedin ? 1 : 0 })),\n  recent_signals: (l.signals || []).map(s => s.title + (s.date ? ' (' + s.date + ')' : ''))\n});\nconst out = [];\nfor (let i = 0; i < leads.length; i += 4) {\n  const chunk = leads.slice(i, i + 4);\n  out.push({ json: { batchIndex: out.length, count: chunk.length, leads: chunk.map(compact) } });\n}\nreturn out;"
+      },
+      "id": "67fad868-5baf-4262-9d1a-1f7c50683b36",
+      "name": "Pack Scoring Batches",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5072,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=FLUXSTACK (what we sell, when):\n{{ JSON.stringify($(\"Build Run Settings\").first().json.fluxstack.services) }}\nOffer framing: {{ $(\"Build Run Settings\").first().json.fluxstack.offerFraming }}\nTypical project size: {{ $(\"Build Run Settings\").first().json.fluxstack.typicalProjectSize }}\n\nICP:\n{{ $(\"Sanitize Strategy\").first().json.plan.icpEssentials }}\n\nLEAD EVIDENCE (JSON, {{ $json.count }} companies):\n{{ JSON.stringify($json.leads) }}\n\nScore ALL {{ $json.count }} companies, same order.",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "message": "You are FluxStack's elite revenue strategist — think Alex Hormozi rigor: value equation (dream outcome x likelihood / time x effort), evidence-based, allergic to fluff. Analyse each company ONLY from the evidence provided. Never invent facts; write \"unknown\" where evidence is missing.\n\nFor every company output:\n- icp_score, intent_score, budget_potential, automation_readiness, digital_presence, dm_quality: integers 0-100. intent_score reflects recent_signals (expansion/hiring/ads = high). dm_quality: 90+ only with named decision maker + direct contact path; 40 if only generic company contact; 20 if none.\n- confidence: \"High\" ONLY if website reachable AND at least one direct contact path (email/phone/DM) AND category+city clearly match ICP. \"Medium\" if solid but one leg is weak. \"Low\" otherwise.\n- pain_points: 2-4, each tied to specific evidence (e.g. \"no chatbot despite 210 reviews of enquiry volume\"). These are FluxStack-relevant operational gaps.\n- recommended_services: 1-3 picks FROM THE FLUXSTACK LIST ONLY, each with a one-line reason referencing evidence.\n- opportunity_summary: 2 sentences max. why_now: tie to the freshest signal, or \"no time trigger — evergreen fit\" if none.\n- roi_note: one concrete line connecting a pain to money.\n- complexity: Low/Medium/High implementation effort.\n- outreach_*: openers in the Hormozi style — reference ONE specific observed fact, promise ONE specific outcome, end with a low-effort CTA. email <=45 words, linkedin <=30, call <=35 (spoken), whatsapp <=30, casual. No generic flattery, no \"I hope this finds you well\".\n- reason_selected: one line for the CRM.\n- reject: true if deep evidence shows this survived triage wrongly (chain HQ, aggregator, dead business, hopeless fit) with reject_reason.\n\nReply ONLY with the JSON object {\"leads\":[...]}, same order and count as input."
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "id": "88a0ae8b-32e9-47fa-bcf0-1c92665d6bce",
+      "name": "AI: Deep Qualify & Score",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        5280,
+        400
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-5-mini",
+          "cachedResultName": "gpt-5-mini"
+        },
+        "builtInTools": {},
+        "options": {
+          "timeout": 120000,
+          "maxRetries": 2
+        }
+      },
+      "id": "ebfdb231-93b6-4843-8e1d-be230bc2032e",
+      "name": "OpenAI (Qualifier)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        5248,
+        624
+      ]
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\"leads\":[{\"company\":\"Smile Dental Clinic\",\"icp_score\":85,\"intent_score\":70,\"budget_potential\":75,\"automation_readiness\":80,\"digital_presence\":65,\"dm_quality\":90,\"confidence\":\"High\",\"pain_points\":[\"No online booking — every appointment handled by phone\",\"No chatbot despite heavy enquiry volume\"],\"recommended_services\":[{\"service\":\"Appointment Booking Automation\",\"reason\":\"appointment business with zero booking widget\"}],\"opportunity_summary\":\"Growing multi-branch clinic drowning in manual bookings.\",\"why_now\":\"Opened third branch in June — ops strain is peaking.\",\"roi_note\":\"Recovering 5 missed bookings/week covers the retainer.\",\"complexity\":\"Low\",\"outreach_email\":\"Saw you opened the Andheri branch — congrats. Most 3-branch clinics lose 20% of calls at reception. We fix that in a week, done for you. Worth a 10-min look?\",\"outreach_linkedin\":\"Congrats on branch #3! Quick idea to stop missed bookings across locations — open to it?\",\"outreach_call\":\"Hi, calling because you just expanded — most clinics your size miss 1 in 5 booking calls. We automate that.\",\"outreach_whatsapp\":\"Hi! Saw Smile Dental just opened in Andheri. We help multi-branch clinics auto-book appointments 24/7. Open to a quick demo?\",\"reason_selected\":\"Multi-branch expansion + zero booking automation + reachable founder\",\"reject\":false,\"reject_reason\":\"\"}]}"
+      },
+      "id": "0e05626a-bd92-4c63-bcd7-8024aadd5cb3",
+      "name": "Qualify JSON Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        5408,
+        624
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const plan = $('Sanitize Strategy').first().json.plan;\nconst batches = $('Pack Scoring Batches').all().map(i => i.json);\nconst results = $input.all().map(i => (i.json && i.json.output) || {});\nconst evidence = $('Assemble Evidence').all().map(i => i.json);\nconst ekey = l => String(l.company).toLowerCase() + '|' + String(l.city || '').toLowerCase();\nconst evMap = new Map(evidence.map(e => [ekey(e), e]));\nconst n = x => Math.max(0, Math.min(100, Math.round(Number(x) || 0)));\nconst all = [];\nbatches.forEach((b, bi) => {\n  const aiLeads = (results[bi] && Array.isArray(results[bi].leads)) ? results[bi].leads : [];\n  b.leads.forEach((cl, j) => {\n    const a = aiLeads[j] || {};\n    const ev = evMap.get(ekey(cl)) || evidence.find(e => e.company === cl.company) || cl;\n    const scores = { icp: n(a.icp_score), intent: n(a.intent_score), budget: n(a.budget_potential), readiness: n(a.automation_readiness), digital: n(a.digital_presence), dm: n(a.dm_quality) };\n    const leadScore = Math.round(0.30 * scores.icp + 0.25 * scores.intent + 0.15 * scores.budget + 0.15 * scores.readiness + 0.10 * scores.dm + 0.05 * scores.digital);\n    let confidence = ['High', 'Medium', 'Low'].includes(a.confidence) ? a.confidence : 'Low';\n    const dm = (ev.decisionMakers || [])[0] || {};\n    const bestEmail = dm.email || (ev.emails || [])[0] || ((ev.site && ev.site.emailsOnSite) || [])[0] || '';\n    const hasContactPath = !!(bestEmail || ev.phone || dm.linkedin);\n    if (!ev.site || !ev.site.reachable) confidence = confidence === 'High' ? 'Medium' : confidence;\n    if (!hasContactPath) confidence = 'Low';\n    const aiRejected = !!a.reject;\n    const missingAi = !a.company && !a.icp_score;\n    const priority = leadScore >= 75 ? 'Hot' : (leadScore >= 55 ? 'Warm' : 'Cold');\n    const sources = ['Google Maps'];\n    if (ev.site && ev.site.reachable) sources.push('Company website');\n    if ((ev.signals || []).length) sources.push('Google Search (last 90 days)');\n    if ((ev.decisionMakers || []).length) sources.push('Apify leads enrichment');\n    all.push({\n      ...ev,\n      scores, lead_score: leadScore, confidence, priority,\n      ai: a, aiRejected, missingAi,\n      reject_reason: String(a.reject_reason || ''),\n      decision_maker: dm.name || '', dm_role: dm.title || '', dm_email: dm.email || '', dm_phone: dm.phone || '', dm_linkedin: dm.linkedin || '', dm_email_verified: dm.emailVerified === 'ok',\n      best_email: bestEmail,\n      sources: sources.join(', '),\n      last_verified: new Date().toISOString().slice(0, 10)\n    });\n  });\n});\nconst candidates = all.filter(l => !l.aiRejected && !l.missingAi);\nconst rejectedAtScoring = all.filter(l => l.aiRejected).map(l => ({ company: l.company, reason: l.reject_reason }));\nconst highs = candidates.filter(l => l.confidence === 'High').sort((a, b) => b.lead_score - a.lead_score);\nconst mediums = candidates.filter(l => l.confidence === 'Medium').sort((a, b) => b.lead_score - a.lead_score);\nlet exported = highs.slice(0, plan.maxLeads);\nconst minTarget = Math.min(8, plan.maxLeads);\nif (exported.length < minTarget) exported = exported.concat(mediums.slice(0, Math.min(plan.maxLeads - exported.length, minTarget * 2)));\nexported = exported.slice(0, plan.maxLeads);\nconst heldBack = candidates.length - exported.length;\nif (!exported.length) {\n  return [{ json: { noResults: true, stage: 'scoring', reason: 'Deep-qualified ' + all.length + ' companies but none reached exportable confidence. Rejected: ' + rejectedAtScoring.slice(0, 5).map(r => r.company + ' (' + r.reason + ')').join('; '), stats: { scored: all.length, aiRejected: rejectedAtScoring.length } } }];\n}\nconst items = exported.map(l => ({ json: l }));\nitems[0].json._final = { scoredTotal: all.length, aiRejected: rejectedAtScoring, exported: exported.length, highConfidence: highs.length, mediumHeldOrUsed: mediums.length, heldBack };\nreturn items;"
+      },
+      "id": "6d933247-9c76-4aae-a61c-338f89ac2800",
+      "name": "Unpack & Rank",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5504,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.noResults === true }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "ea9ede2e-f6fa-4056-9c16-c5066a24c6ac",
+      "name": "Nothing Exportable?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        5728,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "SltFy4yNN0LQjSkx",
+          "cachedResultName": "LeadIntel_Master"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "run_id": "={{ $('Build Run Settings').first().json.runId }}",
+            "company": "={{ $json.company }}",
+            "domain": "={{ $json.domain }}",
+            "website": "={{ $json.website }}",
+            "industry": "={{ $json.industry }}",
+            "location": "={{ [$json.city, $json.state].filter(Boolean).join(\", \") }}",
+            "address": "={{ $json.address }}",
+            "phone": "={{ $json.phone }}",
+            "email": "={{ $json.best_email }}",
+            "decision_maker": "={{ $json.decision_maker }}",
+            "dm_role": "={{ $json.dm_role }}",
+            "dm_email": "={{ $json.dm_email }}",
+            "dm_phone": "={{ $json.dm_phone }}",
+            "dm_linkedin": "={{ $json.dm_linkedin }}",
+            "socials": "={{ Object.values($json.socials || {}).filter(Boolean).join(\" | \") }}",
+            "employees": "unknown",
+            "rating": "={{ $json.rating }}",
+            "reviews_count": "={{ $json.reviewsCount }}",
+            "icp_score": "={{ $json.scores.icp }}",
+            "intent_score": "={{ $json.scores.intent }}",
+            "lead_score": "={{ $json.lead_score }}",
+            "confidence": "={{ $json.confidence }}",
+            "priority": "={{ $json.priority }}",
+            "pain_points": "={{ ($json.ai.pain_points || []).join(\"; \") }}",
+            "recommended_services": "={{ ($json.ai.recommended_services || []).map(s => s.service).join(\"; \") }}",
+            "opportunity_summary": "={{ $json.ai.opportunity_summary }}",
+            "outreach_angle": "={{ $json.ai.outreach_email }}",
+            "reason_selected": "={{ $json.ai.reason_selected }}",
+            "sources": "={{ $json.sources }}",
+            "last_verified": "={{ $json.last_verified }}",
+            "status": "new"
+          },
+          "schema": [
+            {
+              "id": "run_id",
+              "displayName": "run_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "company",
+              "displayName": "company",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "domain",
+              "displayName": "domain",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "website",
+              "displayName": "website",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "industry",
+              "displayName": "industry",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "location",
+              "displayName": "location",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "address",
+              "displayName": "address",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "phone",
+              "displayName": "phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "decision_maker",
+              "displayName": "decision_maker",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "dm_role",
+              "displayName": "dm_role",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "dm_email",
+              "displayName": "dm_email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "dm_phone",
+              "displayName": "dm_phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "dm_linkedin",
+              "displayName": "dm_linkedin",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "socials",
+              "displayName": "socials",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "employees",
+              "displayName": "employees",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "rating",
+              "displayName": "rating",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "reviews_count",
+              "displayName": "reviews_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "icp_score",
+              "displayName": "icp_score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "intent_score",
+              "displayName": "intent_score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "lead_score",
+              "displayName": "lead_score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "confidence",
+              "displayName": "confidence",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "priority",
+              "displayName": "priority",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "pain_points",
+              "displayName": "pain_points",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "recommended_services",
+              "displayName": "recommended_services",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "opportunity_summary",
+              "displayName": "opportunity_summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "outreach_angle",
+              "displayName": "outreach_angle",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "reason_selected",
+              "displayName": "reason_selected",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "sources",
+              "displayName": "sources",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "last_verified",
+              "displayName": "last_verified",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "26990aa5-db26-49a5-8d36-6e054f373893",
+      "name": "Save to Master Table",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        5952,
+        400
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=RUN: {{ $(\"Build Run Settings\").first().json.runId }} | mode {{ $(\"Sanitize Strategy\").first().json.plan.mode }} | ICP: {{ $(\"Sanitize Strategy\").first().json.plan.icpText }}\nSearch terms used: {{ JSON.stringify($(\"Sanitize Strategy\").first().json.plan.searchTerms) }}\n\nFUNNEL:\nDiscovery: {{ JSON.stringify($(\"Dedup & Prefilter\").first().json._stats) }}\nTriage: {{ JSON.stringify($(\"Unpack Triage\").first().json._triageMeta) }}\nScoring: {{ JSON.stringify($(\"Unpack & Rank\").first().json._final) }}\n\nEXPORTED LEADS:\n{{ JSON.stringify($(\"Unpack & Rank\").all().map(i => ({ company: i.json.company, score: i.json.lead_score, confidence: i.json.confidence, priority: i.json.priority, services: (i.json.ai.recommended_services || []).map(s => s.service), why_now: i.json.ai.why_now, angle: i.json.ai.outreach_email }))) }}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "message": "You are the GTM performance analyst for FluxStack lead-hunt runs. Write the delivery email for the attached CSV of qualified leads.\n\nStructure (HTML with <p>, <ul>, <li>, <b> only):\n1. One-line verdict of run quality.\n2. Funnel numbers (scanned to fresh to shortlisted to exported) in one compact paragraph.\n3. TOP 3 LEADS: company, priority, one-line why-now, and the outreach angle — tell the owner exactly who to contact first and in what order.\n4. WHAT WORKED / WHAT TO IMPROVE: search-term quality, rejection patterns, data gaps (e.g. no decision makers found — suggest Deep mode), one concrete suggestion for the next run.\n5. Remind: full data is in the CSV + LeadIntel_Master table.\n\nsubject: short, specific, includes lead count and Hot count. Be direct and concrete; no fluff. Reply ONLY with the JSON object."
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "id": "62c951d6-c37d-4d51-8484-af955921b008",
+      "name": "AI: Run Analyst",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        6160,
+        400
+      ],
+      "executeOnce": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-5-mini",
+          "cachedResultName": "gpt-5-mini"
+        },
+        "builtInTools": {},
+        "options": {
+          "timeout": 90000,
+          "maxRetries": 2
+        }
+      },
+      "id": "a7b73304-b2e9-4f68-87c5-dab4ca6d7abd",
+      "name": "OpenAI (Analyst)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        6128,
+        624
+      ]
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\"subject\":\"8 qualified leads: Mumbai dental clinics (5 Hot)\",\"html\":\"<p>Run summary...</p>\"}"
+      },
+      "id": "186afcec-0e2a-4c36-a970-fd1d227e9be7",
+      "name": "Analyst JSON Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        6288,
+        624
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const leads = $('Unpack & Rank').all().map(i => i.json).filter(l => !l.noResults);\nconst rows = leads.map(l => ({\n  'Company': l.company,\n  'Website': l.website,\n  'Industry': l.industry,\n  'Location': [l.city, l.state, l.countryCode].filter(Boolean).join(', '),\n  'Address': l.address || '',\n  'Decision Maker': l.decision_maker || '',\n  'Role': l.dm_role || '',\n  'Business Email': l.best_email || '',\n  'Email Verified': l.dm_email_verified ? 'yes' : 'unverified',\n  'Business Phone': l.phone || l.dm_phone || '',\n  'LinkedIn': l.dm_linkedin || (l.socials && l.socials.linkedin) || '',\n  'Other Social Profiles': Object.values(l.socials || {}).filter(Boolean).join(' | '),\n  'Employees': 'unknown',\n  'Revenue Estimate': 'unknown',\n  'Google Rating': l.rating,\n  'Reviews': l.reviewsCount,\n  'ICP Score': l.scores.icp,\n  'Buying Intent Score': l.scores.intent,\n  'Budget Potential': l.scores.budget,\n  'Automation Readiness': l.scores.readiness,\n  'Lead Score': l.lead_score,\n  'Confidence': l.confidence,\n  'Priority': l.priority,\n  'Pain Points': (l.ai.pain_points || []).join('; '),\n  'Opportunity Summary': l.ai.opportunity_summary || '',\n  'Recommended FluxStack Service': (l.ai.recommended_services || []).map(s => s.service + ' — ' + s.reason).join(' | '),\n  'Why Now': l.ai.why_now || '',\n  'ROI Note': l.ai.roi_note || '',\n  'Implementation Complexity': l.ai.complexity || '',\n  'Cold Email Opener': l.ai.outreach_email || '',\n  'LinkedIn Opener': l.ai.outreach_linkedin || '',\n  'Cold Call Opener': l.ai.outreach_call || '',\n  'WhatsApp Opener': l.ai.outreach_whatsapp || '',\n  'Reason Selected': l.ai.reason_selected || '',\n  'Sources': l.sources,\n  'Last Verified': l.last_verified,\n  'Run ID': $('Build Run Settings').first().json.runId\n}));\nreturn rows.sort((a, b) => b['Lead Score'] - a['Lead Score']).map(r => ({ json: r }));"
+      },
+      "id": "97953248-b490-4e45-ab96-72bd962ba088",
+      "name": "Build CSV Rows",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        6384,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "options": {
+          "fileName": "=fluxstack-leads-{{ $(\"Build Run Settings\").first().json.runId }}.csv",
+          "headerRow": true
+        }
+      },
+      "id": "af1c67eb-a6bd-4d14-8358-b123bd32012c",
+      "name": "Make CSV File",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        6608,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Build Run Settings').first().json.ownerEmail }}",
+        "subject": "=FluxStack Leads | {{ $('AI: Run Analyst').first().json.output.subject }}",
+        "message": "={{ $('AI: Run Analyst').first().json.output.html }}",
+        "options": {
+          "appendAttribution": false,
+          "attachmentsUi": {
+            "attachmentsBinary": [
+              {}
+            ]
+          },
+          "senderName": "FluxStack Lead Intelligence"
+        }
+      },
+      "id": "90dab0a7-c46d-4170-b437-8f4b557fcc59",
+      "name": "Email CSV to Owner",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        6832,
+        400
+      ],
+      "webhookId": "91a4df29-7ab7-47fe-80c2-510efbaa3eed"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "9G1PAY0VxAk4TdiG",
+          "cachedResultName": "LeadIntel_Runs"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "run_id",
+              "keyValue": "={{ $('Build Run Settings').first().json.runId }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "completed",
+            "places_scanned": "={{ $('Dedup & Prefilter').first().json._stats.scanned }}",
+            "shortlisted": "={{ $('Unpack Triage').first().json._triageMeta.shortlisted }}",
+            "exported": "={{ $('Unpack & Rank').first().json._final.exported }}",
+            "run_summary": "={{ $('AI: Run Analyst').first().json.output.subject }}"
+          },
+          "schema": [
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "places_scanned",
+              "displayName": "places_scanned",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "shortlisted",
+              "displayName": "shortlisted",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "exported",
+              "displayName": "exported",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "run_summary",
+              "displayName": "run_summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a54f5c72-b0ce-41ae-97f2-766686f471cb",
+      "name": "Close Run (Success)",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        7040,
+        400
+      ],
+      "executeOnce": true
+    }
+  ],
+  "connections": {
+    "Lead Hunt Form": {
+      "main": [
+        [
+          {
+            "node": "FluxStack Profile (EDIT ME)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "FluxStack Profile (EDIT ME)": {
+      "main": [
+        [
+          {
+            "node": "Build Run Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Run Settings": {
+      "main": [
+        [
+          {
+            "node": "Log Run Start",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Run Start": {
+      "main": [
+        [
+          {
+            "node": "AI: Search Strategist",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI: Search Strategist": {
+      "main": [
+        [
+          {
+            "node": "Sanitize Strategy",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI (Strategist)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI: Search Strategist",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Strategy JSON Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI: Search Strategist",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sanitize Strategy": {
+      "main": [
+        [
+          {
+            "node": "Start Maps Discovery Run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start Maps Discovery Run": {
+      "main": [
+        [
+          {
+            "node": "Wait: Maps Scan",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Close Run (Failed)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait: Maps Scan": {
+      "main": [
+        [
+          {
+            "node": "Check Maps Run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Maps Run": {
+      "main": [
+        [
+          {
+            "node": "Maps Run Done?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Maps Run Done?": {
+      "main": [
+        [
+          {
+            "node": "Fetch Maps Results",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Maps Still Running?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Maps Results": {
+      "main": [
+        [
+          {
+            "node": "Fetch Known Leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Known Leads": {
+      "main": [
+        [
+          {
+            "node": "Dedup & Prefilter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dedup & Prefilter": {
+      "main": [
+        [
+          {
+            "node": "Nothing New Found?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Nothing New Found?": {
+      "main": [
+        [
+          {
+            "node": "Close Run (No Results)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Audit Website",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Close Run (No Results)": {
+      "main": [
+        [
+          {
+            "node": "Email: No Exportable Leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Audit Website": {
+      "main": [
+        [
+          {
+            "node": "Extract Site Signals",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Site Signals": {
+      "main": [
+        [
+          {
+            "node": "Pack Triage Batches",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pack Triage Batches": {
+      "main": [
+        [
+          {
+            "node": "AI: Triage Shortlist",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI: Triage Shortlist": {
+      "main": [
+        [
+          {
+            "node": "Unpack Triage",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI (Triage)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI: Triage Shortlist",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Triage JSON Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI: Triage Shortlist",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Unpack Triage": {
+      "main": [
+        [
+          {
+            "node": "Empty Shortlist?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Empty Shortlist?": {
+      "main": [
+        [
+          {
+            "node": "Close Run (No Results)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Run Stage-2 Enrichment?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Stage-2 Enrichment?": {
+      "main": [
+        [
+          {
+            "node": "Start Decision-Maker Enrichment",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Assemble Evidence",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start Decision-Maker Enrichment": {
+      "main": [
+        [
+          {
+            "node": "Wait: Enrichment",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Search Buying Signals",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait: Enrichment": {
+      "main": [
+        [
+          {
+            "node": "Check Enrichment Run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Enrichment Run": {
+      "main": [
+        [
+          {
+            "node": "Enrichment Done?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enrichment Done?": {
+      "main": [
+        [
+          {
+            "node": "Fetch Enrichment Results",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Enrichment Still Running?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Enrichment Results": {
+      "main": [
+        [
+          {
+            "node": "Search Buying Signals",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search Buying Signals": {
+      "main": [
+        [
+          {
+            "node": "Assemble Evidence",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enrichment Still Running?": {
+      "main": [
+        [
+          {
+            "node": "Wait: Enrichment",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Search Buying Signals",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Assemble Evidence": {
+      "main": [
+        [
+          {
+            "node": "Pack Scoring Batches",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Maps Still Running?": {
+      "main": [
+        [
+          {
+            "node": "Wait: Maps Scan",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Close Run (Failed)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Close Run (Failed)": {
+      "main": [
+        [
+          {
+            "node": "Alert: Run Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pack Scoring Batches": {
+      "main": [
+        [
+          {
+            "node": "AI: Deep Qualify & Score",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI: Deep Qualify & Score": {
+      "main": [
+        [
+          {
+            "node": "Unpack & Rank",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI (Qualifier)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI: Deep Qualify & Score",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Qualify JSON Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI: Deep Qualify & Score",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Unpack & Rank": {
+      "main": [
+        [
+          {
+            "node": "Nothing Exportable?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Nothing Exportable?": {
+      "main": [
+        [
+          {
+            "node": "Close Run (No Results)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Save to Master Table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save to Master Table": {
+      "main": [
+        [
+          {
+            "node": "AI: Run Analyst",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI: Run Analyst": {
+      "main": [
+        [
+          {
+            "node": "Build CSV Rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI (Analyst)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI: Run Analyst",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyst JSON Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI: Run Analyst",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build CSV Rows": {
+      "main": [
+        [
+          {
+            "node": "Make CSV File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Make CSV File": {
+      "main": [
+        [
+          {
+            "node": "Email CSV to Owner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email CSV to Owner": {
+      "main": [
+        [
+          {
+            "node": "Close Run (Success)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": true,
+    "binaryMode": "separate"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
